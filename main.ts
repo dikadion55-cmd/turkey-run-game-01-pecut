@@ -2,7 +2,9 @@
 // static files in game/ (a desktop browser loads game/index.html offline, no network),
 // and this program hands it in: it copies game/ and screenshots/ from beside this file
 // to /output and writes /output/dossier.json, the summary the judge reads, with the
-// vendored make.fun library.
+// vendored make.fun library. screenshots/ must hold 1-4 real renders of the game —
+// buildDossier refuses an entry with no cover image, so take them first (see
+// shots.json: ?shot=start|play|caught|escaped).
 //
 // Try it locally first: `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:

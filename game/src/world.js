@@ -135,10 +135,12 @@ export function createWorld(random) {
     if (random() < 0.22) {
       pickups.push({ kind: 'feather', x: x + 190 + random() * 120, y: VIEW.groundY - 210, taken: false, bob: random() * 6 });
     }
-    // Spacing is time-based: at least ~1.15 s between obstacles at any speed, so a
-    // jump always has room to land before the next danger arrives.
-    const speedFactor = Math.min(1.6, state.speed / RUN.baseSpeed);
-    state.spawnIn = (SPAWN.minGap + random() * (SPAWN.maxGap - SPAWN.minGap)) * speedFactor;
+    // Spacing is time-based: at least ~1.25 s between obstacles at any speed, so a
+    // jump always has room to land before the next danger arrives, and a little
+    // extra after a knife, to stand up out of the duck.
+    let gap = state.speed * (SPAWN.minTime + random() * (SPAWN.maxTime - SPAWN.minTime));
+    if (kind === KIND_KNIFE) gap += state.speed * SPAWN.knifeExtraTime;
+    state.spawnIn = gap;
   }
 
   function playerBox() {

@@ -18,7 +18,7 @@ const LIMIT_SECONDS = 600;
 function nextObstacle(state) {
   let best = null;
   for (const ob of state.obstacles) {
-    const passed = ob.kind === KIND_KNIFE ? ob.x < 90 : ob.x + ob.width < TURKEY.x - 20;
+    const passed = ob.kind === KIND_KNIFE ? ob.x < TURKEY.x - 130 : ob.x + ob.width < TURKEY.x - 20;
     if (passed) continue;
     if (best === null || ob.x < best.x) best = ob;
   }
@@ -38,7 +38,7 @@ function autopilot(state) {
     // the tip's low arc reaches well either side of the frame, so the danger zone
     // is wide. Never jump into it — and if caught in the air, slam down to duck.
     if (!pl.grounded) ctrl.duck = true;
-    else if (ob.x < 360 && ob.x > -110) ctrl.duck = true;
+    else if (ob.x < TURKEY.x + 160 && ob.x > TURKEY.x - 130) ctrl.duck = true;
     return ctrl;
   }
   if (ob.kind === KIND_MUD) {
@@ -80,8 +80,20 @@ export function stageShot(name, world) {
   }
   if (name === 'escaped') {
     runFor(world, LIMIT_SECONDS, true, false);
+    // Land the turkey for the portrait: it may have won mid-jump.
+    if (world.state.won) {
+      world.state.player.y = VIEW.groundY - TURKEY.height;
+      world.state.player.vy = 0;
+      world.state.player.grounded = true;
+    }
     return { screen: world.state.won ? SCREEN_OVER_ESCAPED : SCREEN_PLAY, best: world.state.score };
   }
   runFor(world, PLAY_SECONDS, true, false);
-  return { screen: SCREEN_PLAY, best: world.state.score };
+  // Land the turkey for the portrait: step on until it is back on the ground
+  // (at most a second and a half), so the frame shows the run, not an apex.
+  for (let i = 0; i < 90 && !world.state.player.grounded && !world.state.over; i += 1) {
+    world.step(STEP, autopilot(world.state), false);
+  }
+  const over = world.state.over;
+  return { screen: over ? SCREEN_OVER_CAUGHT : SCREEN_PLAY, best: world.state.score };
 }

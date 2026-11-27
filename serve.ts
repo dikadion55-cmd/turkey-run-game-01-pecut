@@ -1,7 +1,7 @@
 // Gobble Run — local dev server (not part of the entry's game). Serves game/ on
 // http://localhost:8080 so the game can be played and screenshotted in a desktop browser.
 import { createServer } from 'node:http';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,9 +18,12 @@ const types = {
 };
 
 const server = createServer((req, res) => {
-  const path = req.url === '/' ? '/index.html' : decodeURIComponent(req.url.split('?')[0]);
+  const raw = req.url.split('?')[0];
+  const path = raw === '/' || raw === '' ? '/index.html' : decodeURIComponent(raw);
   const file = join(root, path);
-  if (!file.startsWith(root) || !existsSync(file)) {
+  let isFile = false;
+  try { isFile = existsSync(file) && statSync(file).isFile(); } catch (e) { isFile = false; }
+  if (!file.startsWith(root) || !isFile) {
     res.writeHead(404);
     res.end('not found');
     return;

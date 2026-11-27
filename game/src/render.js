@@ -506,7 +506,7 @@ function drawTitle(ctx, state, best) {
   ctx.font = 'bold 16px "Trebuchet MS", Verdana, sans-serif';
   ctx.fillText('SPACE / CLICK — jump (twice = double jump)      SHIFT — dash      DOWN — duck under the knife', VIEW.width / 2, 300);
   ctx.fillText('Grab corn for points. A golden feather refills your dash.', VIEW.width / 2, 326);
-  if (Math.floor(state.elapsed * 1.6) % 2 === 0) {
+  if (Math.floor(state.elapsed * 2 + 0.25) % 2 === 0) {
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 26px "Trebuchet MS", Verdana, sans-serif';
     ctx.fillText('PRESS SPACE OR CLICK TO RUN', VIEW.width / 2, 396);
@@ -556,7 +556,7 @@ function drawEnd(ctx, state, best, escaped) {
     `SCORE ${Math.floor(state.score)}    •    DISTANCE ${Math.floor(state.distance)} m    •    BEST ${Math.floor(best)}`,
     VIEW.width / 2, 268,
   );
-  if (Math.floor(state.elapsed * 1.6) % 2 === 0) {
+  if (Math.floor(state.elapsed * 2 + 0.25) % 2 === 0) {
     ctx.fillStyle = '#ffd98a';
     ctx.font = 'bold 22px "Trebuchet MS", Verdana, sans-serif';
     ctx.fillText('PRESS SPACE OR CLICK TO RUN AGAIN', VIEW.width / 2, 340);

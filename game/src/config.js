@@ -4,7 +4,7 @@ export const GOAL_METERS = 1200;
 export const PX_PER_METER = 50;
 
 export const TURKEY = {
-  x: 210,
+  x: 300,
   width: 58,
   height: 56,
   duckHeight: 34,
@@ -33,16 +33,17 @@ export const DASH = {
 };
 
 export const FARMER = {
-  gapStart: 240,
-  gapMax: 300,
+  gapStart: 170,
+  gapMax: 200,
   gapRegen: 10, // px per second regained while running clean
   hitLoss: 70, // px lost on a stumble
   mudLoss: 26, // px per second lost while stuck in mud
 };
 
 export const SPAWN = {
-  minGap: 340,
-  maxGap: 620,
+  minTime: 1.25, // seconds between obstacles at any speed — a jump (0.92 s of air)
+  maxTime: 2.05, // always has room to land before the next danger arrives
+  knifeExtraTime: 0.25, // extra room after a knife, to stand up out of the duck
   firstGap: 460,
 };
 
