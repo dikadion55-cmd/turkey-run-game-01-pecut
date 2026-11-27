@@ -23,6 +23,7 @@ export const RUN = {
   stumbleSlow: 0.45,
   stumbleTime: 0.6,
   mudSlow: 0.55,
+  pumpkinRoll: 55, // extra px/s a rolling pumpkin closes on the turkey
 };
 
 export const DASH = {

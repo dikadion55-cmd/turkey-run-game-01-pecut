@@ -10,7 +10,9 @@ import { SCREEN_OVER_CAUGHT, SCREEN_OVER_ESCAPED, SCREEN_PLAY, SCREEN_TITLE } fr
 
 const STEP = 1 / 60;
 const START_SECONDS = 5;
-const PLAY_SECONDS = 16;
+const PLAY_METERS = 408; // just past the cornfield line: the phase banner is up,
+// the corn stalks are out, and the stage's rolling pumpkin is on screen
+const PLAY_LIMIT_SECONDS = 100;
 const LIMIT_SECONDS = 600;
 
 /** The next obstacle the turkey is about to meet, or null. A knife stays "next" until
@@ -88,7 +90,12 @@ export function stageShot(name, world) {
     }
     return { screen: world.state.won ? SCREEN_OVER_ESCAPED : SCREEN_PLAY, best: world.state.score };
   }
-  runFor(world, PLAY_SECONDS, true, false);
+  // Run the autopilot until just past the cornfield line, so the frame shows
+  // the new stage: its banner, its corn stalks, and its rolling pumpkin.
+  const steps = Math.floor(PLAY_LIMIT_SECONDS / STEP);
+  for (let i = 0; i < steps && !world.state.over && world.state.distance < PLAY_METERS; i += 1) {
+    world.step(STEP, autopilot(world.state), false);
+  }
   // Land the turkey for the portrait: step on until it is back on the ground
   // (at most a second and a half), so the frame shows the run, not an apex.
   for (let i = 0; i < 90 && !world.state.player.grounded && !world.state.over; i += 1) {

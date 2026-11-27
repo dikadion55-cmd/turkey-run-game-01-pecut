@@ -14,13 +14,18 @@ from its own static files (plain canvas 2D, no libraries, no network requests).
 - **P** — pause, **M** — mute
 
 Jump the fences, hay bales and the brick oven. Duck under the carving knife.
-Don't linger in the mud — the farmer closes in while you're stuck. Every stumble
-costs a heart and lets the farmer gain; if he reaches you, you're caught. Grab
-corn for points, dodge obstacles for bonuses, and reach 1,200 m to escape into
-the forest.
+Dodge the rolling jack-o'-lantern pumpkins that join the chase in the cornfield
+and the forest edge — each new stage opens with one. Don't linger in the mud —
+the farmer closes in while you're stuck. Every stumble costs a heart and lets
+the farmer gain; if he reaches you, you're caught. Grab corn for points — chain
+it for a streak tag beside your score — dodge obstacles for bonuses, and reach
+1,200 m to escape into the forest.
 
-HUD: score, distance with a progress bar to freedom, hearts, dash meter, phase
-name, and the farmer's proximity warning when he gets close.
+HUD: score with corn-streak tag, distance with a progress bar to freedom,
+hearts, dash meter, phase name, and the farmer's proximity warning when he gets
+close. Score popups float up from every pickup and dodge; a stumble bursts
+feathers; a new stage gets a banner. The end screen shows the run's stats —
+corn, dodges, best streak and time — with a restart.
 
 ## Screens
 

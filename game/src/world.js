@@ -4,12 +4,14 @@
 // and returns what happened as bit flags, so the caller can react (and play sounds)
 // without the world knowing about screens or audio. Nothing here allocates per step.
 import { DASH, FARMER, GOAL_METERS, PHASES, PX_PER_METER, RUN, SCORE, SPAWN, TURKEY, VIEW } from './config.js';
+import { pruneEffects, spawnBurst, spawnPopup } from './effects.js';
 
 export const KIND_FENCE = 'fence';
 export const KIND_HAY = 'hay';
 export const KIND_OVEN = 'oven';
 export const KIND_KNIFE = 'knife';
 export const KIND_MUD = 'mud';
+export const KIND_PUMPKIN = 'pumpkin';
 
 export const EVENT_HIT = 1;
 export const EVENT_CORN = 2;
@@ -52,12 +54,15 @@ export function createWorld(random) {
   };
   const obstacles = [];
   const pickups = [];
+  const effects = [];
   const state = {
-    player, obstacles, pickups,
+    player, obstacles, pickups, effects,
     scroll: 0, distance: 0, score: 0, hearts: TURKEY.maxHearts,
     gap: FARMER.gapStart, speed: RUN.baseSpeed, phase: 0,
     elapsed: 0, over: false, won: false, cleanTime: 0,
     spawnIn: SPAWN.firstGap, cornStreak: 0,
+    corn: 0, dodges: 0, bestStreak: 0,
+    phaseChangedAt: 0, introPending: false,
   };
 
   function reset() {
@@ -68,11 +73,14 @@ export function createWorld(random) {
     player.stumbleT = 0; player.runPhase = 0; player.inMud = false;
     obstacles.length = 0;
     pickups.length = 0;
+    effects.length = 0;
     state.scroll = 0; state.distance = 0; state.score = 0;
     state.hearts = TURKEY.maxHearts; state.gap = FARMER.gapStart;
     state.speed = RUN.baseSpeed; state.phase = 0; state.elapsed = 0;
     state.over = false; state.won = false; state.cleanTime = 0;
     state.spawnIn = SPAWN.firstGap; state.cornStreak = 0;
+    state.corn = 0; state.dodges = 0; state.bestStreak = 0;
+    state.phaseChangedAt = 0; state.introPending = false;
   }
 
   function phaseIndex(distance) {
@@ -91,17 +99,19 @@ export function createWorld(random) {
       return KIND_HAY;
     }
     if (state.phase === 1) {
-      if (r < 0.22) return KIND_FENCE;
-      if (r < 0.44) return KIND_OVEN;
-      if (r < 0.66) return KIND_KNIFE;
-      if (r < 0.84) return KIND_HAY;
-      return KIND_MUD;
+      if (r < 0.20) return KIND_FENCE;
+      if (r < 0.38) return KIND_OVEN;
+      if (r < 0.56) return KIND_KNIFE;
+      if (r < 0.72) return KIND_HAY;
+      if (r < 0.86) return KIND_MUD;
+      return KIND_PUMPKIN;
     }
-    if (r < 0.18) return KIND_FENCE;
-    if (r < 0.4) return KIND_OVEN;
-    if (r < 0.64) return KIND_KNIFE;
-    if (r < 0.82) return KIND_HAY;
-    return KIND_MUD;
+    if (r < 0.16) return KIND_FENCE;
+    if (r < 0.36) return KIND_OVEN;
+    if (r < 0.58) return KIND_KNIFE;
+    if (r < 0.76) return KIND_HAY;
+    if (r < 0.88) return KIND_MUD;
+    return KIND_PUMPKIN;
   }
 
   function makeObstacle(kind, x) {
@@ -112,12 +122,16 @@ export function createWorld(random) {
       case KIND_OVEN: return { ...base, width: 96, height: 74 };
       case KIND_KNIFE: return { ...base, width: 30, height: 0 };
       case KIND_MUD: return { ...base, width: 130, height: 16 };
+      case KIND_PUMPKIN: return { ...base, width: 44, height: 44 };
       default: return { ...base, width: 40, height: 50 };
     }
   }
 
   function spawnPattern() {
-    const kind = pickKind();
+    // Each new stage opens with its signature danger: a rolling pumpkin greets
+    // the turkey as it enters the cornfield, and again at the forest edge.
+    const kind = state.introPending ? KIND_PUMPKIN : pickKind();
+    state.introPending = false;
     const x = VIEW.width + 90;
     obstacles.push(makeObstacle(kind, x));
     // A corn arc rewards the jump over a jumpable obstacle; low corn tempts a run
@@ -156,6 +170,7 @@ export function createWorld(random) {
     state.gap -= FARMER.hitLoss;
     state.cleanTime = 0;
     state.cornStreak = 0;
+    spawnBurst(effects, state.elapsed, TURKEY.x + TURKEY.width / 2, player.y + 20);
     events |= EVENT_HIT;
     if (state.hearts <= 0 || state.gap <= 0) {
       state.over = true;
@@ -173,7 +188,16 @@ export function createWorld(random) {
     let events = 0;
     if (state.over) return events;
     state.elapsed += dt;
+    // A new stage: banner the change and queue its signature danger at once,
+    // so the next spawn is the pumpkin, not a random obstacle far away.
+    const prevPhase = state.phase;
     state.phase = phaseIndex(state.distance);
+    if (state.phase > prevPhase) {
+      state.phaseChangedAt = state.elapsed;
+      state.introPending = true;
+      state.spawnIn = Math.min(state.spawnIn, 120);
+    }
+    pruneEffects(effects, state.elapsed);
 
     // Speed ramps with distance; stumbling and mud slow the run down.
     let speed = Math.min(RUN.maxSpeed, RUN.baseSpeed + state.distance * RUN.speedPerMeter);
@@ -237,10 +261,14 @@ export function createWorld(random) {
     for (let i = obstacles.length - 1; i >= 0; i -= 1) {
       const ob = obstacles[i];
       ob.x -= advance;
+      // A rolling pumpkin keeps rolling toward the turkey after it lands.
+      if (ob.kind === KIND_PUMPKIN) ob.x -= RUN.pumpkinRoll * dt;
       if (ob.x + ob.width < -40) { obstacles.splice(i, 1); continue; }
       if (!harmless && !ob.passed && ob.x + ob.width < TURKEY.x) {
         ob.passed = true;
         state.score += SCORE.dodge;
+        state.dodges += 1;
+        spawnPopup(effects, state.elapsed, TURKEY.x + 90, VIEW.groundY - 96, `+${SCORE.dodge}`, '#9fd8ff');
         events |= EVENT_DODGE;
       }
       if (harmless || player.invuln > 0) continue;
@@ -268,10 +296,18 @@ export function createWorld(random) {
         if (p.kind === 'corn') {
           state.score += SCORE.corn;
           state.cornStreak += 1;
+          state.corn += 1;
+          if (state.cornStreak > state.bestStreak) state.bestStreak = state.cornStreak;
+          spawnPopup(
+            effects, state.elapsed, p.x, p.y - 18,
+            state.cornStreak >= 3 ? `+${SCORE.corn}  x${state.cornStreak}` : `+${SCORE.corn}`,
+            state.cornStreak >= 3 ? '#ffd94d' : '#fff',
+          );
           events |= EVENT_CORN;
         } else {
           state.score += SCORE.feather;
           player.dashCd = 0;
+          spawnPopup(effects, state.elapsed, p.x, p.y - 18, `+${SCORE.feather} FEATHER!`, '#ffd94d');
           events |= EVENT_FEATHER;
         }
       }
